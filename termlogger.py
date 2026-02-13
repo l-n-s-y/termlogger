@@ -9,8 +9,12 @@ import datetime
 
 get_next_slice = lambda arr,key: arr[arr.index(key)+1]
 
+DEFAULT_LOG_FILE = "termlogger_session_{}.txt"
+DEFAULT_OUT_DIRECTORY = "termlogger_output"
+
+
 def execute(cmd):
-    return subprocess.run(
+    return subprocess.Popen(
         cmd,
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
@@ -26,7 +30,7 @@ def main(outfile):
 
     path_regex = r"\nC:[/\\].*>"
 
-    first_out = execute(["cmd.exe"]).stdout.decode('utf-8')
+    first_out = b"".join(execute(["cmd.exe"]).stdout).decode('utf-8')
     first_out = re.sub(path_regex,"",first_out) # remove C:/...> prompt
     print(first_out)
     with open(outfile,"a") as f:
@@ -54,8 +58,10 @@ def main(outfile):
 
 
             result = execute(command)
-            stdout = result.stdout.decode('utf-8')
-            stderr = result.stderr.decode('utf-8')
+            #stdout = result.stdout.decode('utf-8')
+            stdout= b"".join(result.stdout).decode('utf-8')
+            #stderr = result.stderr.decode('utf-8')
+            stderr= b"".join(result.stderr).decode('utf-8')
 
             """with open(outfile,"a") as f:
                 f.write("COMMAND: "+stdin+"\n")
@@ -96,18 +102,18 @@ def get_timestamp():
 
   
 if __name__ == "__main__":
-
-    current_time = get_timestamp()
-    output_filename = f"termlogger_session_{current_time}.txt"
     try:
         output_path = get_next_slice(sys.argv,"-o")
     except:
         try:
             output_path = get_next_slice(sys.argv,"--output")
         except:
-            output_path = os.getcwd()
+            if not os.path.exists(os.path.join(os.getcwd(),DEFAULT_OUT_DIRECTORY)):
+                os.mkdir(DEFAULT_OUT_DIRECTORY)
+            output_path = os.path.join(os.getcwd(),DEFAULT_OUT_DIRECTORY)
 
-    out_file = os.path.join(output_path,output_filename)
+    current_time = get_timestamp()
+    out_file = os.path.join(output_path,DEFAULT_LOG_FILE.format(current_time))
     does_exist = os.path.exists(out_file)
     with open(out_file,"a" if does_exist else "w") as f:
         f.write(f"[[ TERMLOGGER OUTPUT. STARTED @ {current_time} ]]\n\n")
